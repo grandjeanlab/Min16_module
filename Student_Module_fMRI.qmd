@@ -1,9 +1,6 @@
----
-title: "From brain images to evidence: your first fMRI analysis"
-jupyter: python3
----
+# From brain images to evidence: your first fMRI analysis
 
-# Your mission: does the brain respond to stimulation?
+## *Your mission: does the brain respond to stimulation?*
 
 Imagine that a research team hands you a brain scan and asks: **which brain regions respond to a stimulus, and how convincing is the evidence?** A colourful image alone cannot answer that question. You need to check the data, describe the experiment, and test a prediction.
 
@@ -11,7 +8,7 @@ In this practical, you will analyse fMRI data from two mice, subjects **650** an
 
 **No previous Python or notebook experience is expected.** You are not being assessed on memorising code. Focus on explaining what each step does and what the results allow you to conclude.
 
-## Before you start: video preparation
+## Before you start: lecture or video preparation
 
 Follow the presentation by Dr. Grandjean. If you are excused and can work remotely, then use the [fMRI teaching playlist](https://youtube.com/playlist?list=PLRy9lLgsfh6fU0uodQUIuqqZdOHGETAPo&si=baMsKgoUW7Cft4zM) to connect the practical to the underlying concepts.
 
@@ -48,8 +45,8 @@ The timings include reading, running cells, and recording short answers. Work wi
 | 5. Build and fit the GLM | 25 min | Design matrix and explanation of its columns |
 | 6. Ask a statistical question | 20 min | Contrast map and threshold comparison |
 | 7. Try subject 656 | 20 min | A second analysis and a cautious comparison |
-| 8. Explain your findings | 10 min | A short research handover |
-| **Total** | **180 min** | |
+| 8. Explain your findings | ... | A short research report |
+| **Total** | **180 min** + report preparation| |
 
 For each task, use **predict → run → explain**: make a prediction, execute the cell, then add a sentence in a text cell about what you observed. If a stretch task takes too long, prioritise the core tasks and your explanations.
 
@@ -119,7 +116,7 @@ We begin with prepared images rather than carrying out the full spatial-preproce
 Run the supplied setup cell once in Colab. It makes the specialist analysis tools available; you do not need to learn package management today. Wait for it to finish before importing the library.
 
 ```{python}
-%pip install -q nilearn gdown matplotlib
+%pip install -q nilearn matplotlib git+https://github.com/wkentaro/gdown.git
 ```
 
 ```{python}
@@ -252,23 +249,14 @@ print(onset)
 
 **Hint:** the pattern is `new_variable = events.column_name.to_numpy()`. You are selecting a column and converting its values to an array, not inventing new event times.
 
-## Find the repetition time (TR)
+## Find the repetition time (TR) and number of volumes.
 
-**TR** is the interval between successive acquired volumes. If one volume is acquired every two seconds, its TR is two seconds. Spatial voxel sizes describe the image grid; TR describes sampling in time.
+**TR** is the interval between successive acquired volumes. If one volume is acquired every two seconds, its TR is two seconds. Spatial voxel sizes describe the image grid; TR describes sampling in time. Unfortunately, you cannot find it in the data. You can scan the associated article to find this information. 
 
-Run the cell below. The NIfTI **header** stores information about the image. `get_zooms()` reports voxel sizes followed by temporal spacing; `get_xyzt_units()` tells you the spatial and temporal units.
+You already know the number of volumes that were acquired (see above where you ran the code `print(image.load_img(image_path).shape)`. Knowing the repetition time and the number of volumes tells you how long the experiment took. This is needed for later. 
+ 
 
-```{python}
-import nibabel as nib
-
-func_img = nib.load(image_path)
-header = func_img.header
-print('Voxel sizes and temporal spacing:', header.get_zooms())
-print('Spatial and temporal units:', header.get_xyzt_units())
-print('Number of volumes:', func_img.shape[3])
-```
-
-**Your task:** replace the unfinished assignments below with the TR **in seconds** and the actual number of volumes. If the header reports milliseconds, divide the temporal spacing by 1000; if units are unknown, check the acquisition information or ask your tutor rather than guessing. These two lines intentionally need completing before the cell can run.
+**Your task:** replace the unfinished assignments below with the TR **in seconds** and the actual number of volumes. These two lines intentionally need completing before the cell can run. There are different haemodynamic response function (or HRF in short) that you can use. Here we use a standard HRF from the Statistical Parametric Mapping package (or SPM in short). 
 
 ```{python}
 tr =
@@ -279,7 +267,7 @@ exp_condition = np.array((onset, duration, amplitude))
 hrf_model = 'spm'
 ```
 
-`frame_times` gives one acquisition time per volume, starting at zero. `amplitude` gives each event equal weight for this demonstration. `hrf_model = 'spm'` selects a standard haemodynamic response function (HRF); it does not mean that we are running the SPM software.
+`frame_times` gives one acquisition time per volume, starting at zero. `amplitude` gives each event equal weight for this demonstration. `hrf_model = 'spm'` selects a standard haemodynamic response function (HRF).
 
 **Checkpoint:** calculate the scan duration as `n_scans * tr`. Check that the final event ends within the scan. Why is the time of the last sampled volume `(n_scans - 1) * tr`, rather than `n_scans * tr`?
 
